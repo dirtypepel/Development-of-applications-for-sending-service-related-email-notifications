@@ -1,0 +1,10 @@
+.gradle/
+build/
+logs/
+.idea/
+*.p12
+test-inbox/
+
+*.log
+**/recipients-gmail.csv
+.env

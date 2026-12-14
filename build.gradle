@@ -1,0 +1,55 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+repositories { mavenCentral() }
+
+def os = System.getProperty('os.name').toLowerCase(java.util.Locale.ROOT)
+def arm = System.getProperty('os.arch') in ['aarch64', 'arm64']
+def fxPlatform = providers.gradleProperty('fxPlatform').getOrElse(
+    os.contains('win') ? 'win' : os.contains('mac') ? (arm ? 'mac-aarch64' : 'mac') : (arm ? 'linux-aarch64' : 'linux')
+)
+def fxVersion = '21.0.9'
+
+dependencies {
+    ['base', 'graphics', 'controls'].each { module ->
+        implementation("org.openjfx:javafx-${module}:${fxVersion}:${fxPlatform}") { transitive = false }
+    }
+    implementation 'org.eclipse.angus:jakarta.mail:2.0.5'
+    implementation 'org.apache.commons:commons-csv:1.14.1'
+    implementation 'org.apache.logging.log4j:log4j-core:2.25.3'
+    implementation 'org.apache.logging.log4j:log4j-api:2.25.3'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.13.4'
+}
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+application { mainClass = 'ru.course.mailer.Main' }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('test') { useJUnitPlatform() }
+tasks.named('javadoc') {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.memberLevel = JavadocMemberLevel.PRIVATE
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+}
+
+jar {
+    archiveFileName = 'service-mailer.jar'
+    manifest {
+        attributes 'Main-Class': application.mainClass.get(),
+                   'Class-Path': configurations.runtimeClasspath.files.collect { "lib/${it.name}" }.join(' ')
+    }
+}
+
+tasks.register('packageApp', Sync) {
+    dependsOn jar
+    into layout.buildDirectory.dir('package')
+    from jar
+    into('lib') { from configurations.runtimeClasspath }
+    into('examples') { from 'examples' }
+    if (fxPlatform == 'win') { from 'scripts/start-windows.bat' }
+}
+tasks.named('assemble') { dependsOn tasks.named('packageApp') }
