@@ -30,6 +30,11 @@ class CampaignTest {
     }
 
     @Test
+    void rejectsUnclosedQuote() {
+        assertThrows(IOException.class, () -> load("name,email\n\"Анна,anna@example.test\n"));
+    }
+
+    @Test
     void rejectsAddressWithoutDomain() {
         var error = assertThrows(IllegalArgumentException.class,
                 () -> load("name,email\nАнна,anna@example.test\nИван,invalid\n"));

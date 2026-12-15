@@ -5,6 +5,7 @@ import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,6 +51,9 @@ record Campaign(List<Recipient> recipients, String subject, String body) {
                 throw new IllegalArgumentException("В списке повторяется почтовый адрес.");
             }
             return recipients;
+        } catch (UncheckedIOException exception) {
+            // getRecords() оборачивает ошибку чтения CSV в UncheckedIOException.
+            throw exception.getCause();
         }
     }
 
